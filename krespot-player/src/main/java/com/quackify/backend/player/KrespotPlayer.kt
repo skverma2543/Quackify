@@ -1086,6 +1086,20 @@ class KrespotPlayer(private val context: Context) {
             playDirect(track, fromMs)
             return
         }
+        val localDownloadUrl = localDownloadResolver?.invoke(track.uri)
+        if (!localDownloadUrl.isNullOrBlank()) {
+            val localTrack = track.copy(
+                directFiles = listOf(
+                    com.quackify.backend.connect.command.DirectFile(
+                        url = localDownloadUrl,
+                        bitrate = 0,
+                        impressions = emptyList(),
+                    )
+                ),
+            )
+            playLocal(localTrack, fromMs)
+            return
+        }
         val file = track.best() ?: track.files.firstOrNull()
         this.spclient = spclient
         if (!divert) transportDivertUri = null
@@ -1982,5 +1996,11 @@ class KrespotPlayer(private val context: Context) {
             }
         }
         persistResume()
+    }
+
+    companion object {
+        /** Optional hook returning a playable local content/file URI for a downloaded track URI. */
+        @Volatile
+        var localDownloadResolver: ((String) -> String?)? = null
     }
 }

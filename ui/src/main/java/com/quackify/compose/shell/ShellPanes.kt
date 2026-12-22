@@ -134,6 +134,7 @@ import com.quackify.compose.theme.encoreCardSurface
 import com.quackify.compose.util.rememberDominantColor
 import com.quackify.compose.util.rememberIsOffline
 import com.quackify.backend.player.OfflineSongs
+import com.quackify.compose.downloads.TrackDownloads
 import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -983,16 +984,25 @@ internal fun ShellPlaylistPane(
                 if (playerListener != null) {
                     if (activePlaylistUri.isNotEmpty() && !isPlaying) {
                         onPlaybackOrigin(PlaybackOrigin(ShellScreen.PLAYLIST, activePlaylistTitle))
-                        val firstTrack = renderedTracks.firstOrNull { it.uri.startsWith("spotify:track:") }
-                        if (offlineState.value && (firstTrack == null || !OfflineSongs.has(gateContext, firstTrack.uri))) {
+                        TrackDownloads.load(gateContext)
+                        val firstTrack = if (offlineState.value) {
+                            renderedTracks.firstOrNull {
+                                it.uri.startsWith("spotify:track:") &&
+                                    (OfflineSongs.has(gateContext, it.uri) || TrackDownloads.isDownloaded(it.uri))
+                            }
+                        } else {
+                            renderedTracks.firstOrNull { it.uri.startsWith("spotify:track:") }
+                        }
+                        if (offlineState.value && firstTrack == null) {
                             onOfflineBlocked()
                         } else if (firstTrack != null &&
                             (activePlaylistUri.startsWith("spotify:playlist:") || isCollectionUri(activePlaylistUri))
                         ) {
+                            val startIndex = renderedTracks.indexOfFirst { it.uri == firstTrack.uri }.coerceAtLeast(0)
                             if (shuffleMode == ShuffleMode.SHUFFLE) {
                                 playerListener.onShufflePlay(activePlaylistUri, firstTrack.uri)
                             } else {
-                                playerListener.onPlayTrack(firstTrack.uri, activePlaylistUri, 0)
+                                playerListener.onPlayTrack(firstTrack.uri, activePlaylistUri, startIndex)
                             }
                         } else {
                             playerListener.onPlayUri(activePlaylistUri)
@@ -1006,7 +1016,11 @@ internal fun ShellPlaylistPane(
                 }
             },
             onTrackSelect = { track ->
-                if (playerListener != null && offlineState.value && !OfflineSongs.has(gateContext, track.uri)) {
+                TrackDownloads.load(gateContext)
+                if (playerListener != null && offlineState.value &&
+                    !OfflineSongs.has(gateContext, track.uri) &&
+                    !TrackDownloads.isDownloaded(track.uri)
+                ) {
                     onOfflineBlocked()
                 } else {
                     onPlaybackOrigin(PlaybackOrigin(ShellScreen.PLAYLIST, activePlaylistTitle))

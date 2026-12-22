@@ -29,6 +29,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
@@ -66,7 +67,7 @@ private val log = Logs.of(Logs.Module.PLAYER)
 private const val PROGRESS_MS = 500L
 
 /** A buffer that neither advances nor errors for this long while play is wanted is a dead stream. */
-private const val STALL_LIMIT_MS = 4_000L
+private const val STALL_LIMIT_MS = 8_000L
 
 /**
  * How long a mid-song rebuffer may last while data is still arriving. A
@@ -1026,7 +1027,16 @@ internal class AudioEngine(
                 .setAudioProcessors(arrayOf(gain))
                 .build()
         }
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(
+                30_000,
+                120_000,
+                1_500,
+                2_000,
+            )
+            .build()
         val built = ExoPlayer.Builder(context, renderersFactory)
+            .setLoadControl(loadControl)
             .setMediaSourceFactory(factory)
             .build()
         return built to gain

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Quackify</string>
+    <string name="app_name">Spotify</string>
     <string name="custom_spdc_startup_toast">Running on a custom sp_dc session (%1$d bytes)</string>
     <string name="sp_dc_startup_checking">Checking the custom sp_dc session…</string>
     <string name="sp_dc_invalid_eyebrow">Session invalid</string>

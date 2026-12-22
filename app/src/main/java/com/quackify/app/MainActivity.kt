@@ -375,6 +375,9 @@ class MainActivity : ComponentActivity() {
         // seat, the engine calls it and the service stands up in the
         // foreground to hold the process through the download.
         TrackDownloads.foregroundStarter = { TrackDownloadService.start(it) }
+        com.quackify.backend.player.KrespotPlayer.localDownloadResolver = { uri ->
+            TrackDownloads.playableUriFor(applicationContext, uri)?.toString()
+        }
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
             WebView.setWebContentsDebuggingEnabled(true)
         }
@@ -1661,6 +1664,9 @@ class MainActivity : ComponentActivity() {
         val ok = Krespot.playlists.addTrack(applicationContext, playlistUri, trackUri)
         log.i("recommend '$trackTitle' into playlist ok=$ok")
         if (!ok) return null
+        if (TrackDownloads.isPlaylistDownloaded(applicationContext, playlistUri)) {
+            TrackDownloads.enqueue(applicationContext, TrackItem(title = trackTitle, artist = "", uri = trackUri))
+        }
         return Krespot.collections.collection(applicationContext, playlistUri)
     }
 
@@ -1719,12 +1725,20 @@ class MainActivity : ComponentActivity() {
             if (saved) {
                 searchSavedOverrides[trackUri] = true
                 syncPlayingTrackLiked(trackUri, true)
+                if (TrackDownloads.isPlaylistDownloaded(applicationContext, choice.uri)) {
+                    TrackDownloads.enqueue(applicationContext, TrackItem(title = trackTitle, artist = "", uri = trackUri))
+                }
                 refreshLoadedPlaylist(choice.uri)
             }
         } else {
             val added = Krespot.playlists.addTrack(applicationContext, choice.uri, trackUri)
             log.i("add '$trackTitle' to '${choice.name}' ok=$added")
-            if (added) refreshLoadedPlaylist(choice.uri)
+            if (added) {
+                if (TrackDownloads.isPlaylistDownloaded(applicationContext, choice.uri)) {
+                    TrackDownloads.enqueue(applicationContext, TrackItem(title = trackTitle, artist = "", uri = trackUri))
+                }
+                refreshLoadedPlaylist(choice.uri)
+            }
         }
     }
 
@@ -1740,6 +1754,9 @@ class MainActivity : ComponentActivity() {
             if (saved) {
                 searchSavedOverrides[trackUri] = shouldAdd
                 syncPlayingTrackLiked(trackUri, shouldAdd)
+                if (shouldAdd && TrackDownloads.isPlaylistDownloaded(applicationContext, choice.uri)) {
+                    TrackDownloads.enqueue(applicationContext, TrackItem(title = trackTitle, artist = "", uri = trackUri))
+                }
                 refreshLoadedPlaylist(choice.uri)
             }
         } else {
@@ -1749,7 +1766,12 @@ class MainActivity : ComponentActivity() {
                 Krespot.playlists.removeTrack(applicationContext, choice.uri, trackUri)
             }
             log.i("${if (shouldAdd) "add" else "remove"} '$trackTitle' to/from '${choice.name}' ok=$res")
-            if (res) refreshLoadedPlaylist(choice.uri)
+            if (res) {
+                if (shouldAdd && TrackDownloads.isPlaylistDownloaded(applicationContext, choice.uri)) {
+                    TrackDownloads.enqueue(applicationContext, TrackItem(title = trackTitle, artist = "", uri = trackUri))
+                }
+                refreshLoadedPlaylist(choice.uri)
+            }
         }
     }
 

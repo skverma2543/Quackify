@@ -321,6 +321,16 @@ fun EncorePlaylistScreen(
     // only the rows with a whole, unencrypted copy on disk can play — the
     // rest wear the disabled look until the network comes back.
     val offline = rememberIsOffline().value
+    val downloadedUris = remember(downloadRegistry) { downloadRegistry.map { it.uri }.toSet() }
+    LaunchedEffect(contextUri, tracks, offline) {
+        if (!offline && contextUri.isNotBlank() && TrackDownloads.isPlaylistDownloaded(sortContext, contextUri)) {
+            tracks.forEach { t ->
+                if (t.uri.startsWith("spotify:track:") && !TrackDownloads.isDownloaded(t.uri)) {
+                    TrackDownloads.enqueue(sortContext, t)
+                }
+            }
+        }
+    }
     val sortPreferences = remember(sortContext) {
         com.quackify.backend.core.store.AppPrefs.prefs(sortContext, SORT_PREFS)
     }
@@ -702,7 +712,7 @@ fun EncorePlaylistScreen(
                             imageUrl = track.imageUrl,
                             artistUri = track.artistUri,
                             downloadUri = track.uri,
-                            playable = !offline || OfflineSongs.has(sortContext, track.uri),
+                            playable = !offline || OfflineSongs.has(sortContext, track.uri) || track.uri in downloadedUris,
                             onClick = { onTrackSelect(track) },
                             onMoreClick = { onTrackOptionsClick(track) },
                             saved = track.saved,
@@ -1178,6 +1188,9 @@ fun EncorePlaylistScreen(
                                             .size(32.dp)
                                             .clip(CircleShape)
                                             .clickable {
+                                                if (contextUri.isNotBlank()) {
+                                                    TrackDownloads.markPlaylistDownloaded(sortContext, contextUri)
+                                                }
                                                 leadingDownloads.forEach { leading ->
                                                     TrackDownloads.enqueue(sortContext, leading)
                                                 }
@@ -1368,7 +1381,7 @@ fun EncorePlaylistScreen(
                         imageUrl = track.imageUrl,
                         artistUri = track.artistUri,
                         downloadUri = track.uri,
-                        playable = !offline || OfflineSongs.has(sortContext, track.uri),
+                        playable = !offline || OfflineSongs.has(sortContext, track.uri) || track.uri in downloadedUris,
                         onClick = { onTrackSelect(track) },
                         onMoreClick = { onTrackOptionsClick(track) },
                         saved = track.saved,

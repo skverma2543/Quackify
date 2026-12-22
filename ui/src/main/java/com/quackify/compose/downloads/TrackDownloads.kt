@@ -135,6 +135,7 @@ object TrackDownloads {
     }
 
     private const val STORE = "local_files.json"
+    private const val PLAYLIST_STORE = "downloaded_playlists.json"
     private const val LYRICS_STORE = "local_lyrics.json"
     private const val IMPORT_URI_PREFIX = "local:import:"
     private const val RESTORE_URI_PREFIX = "local:restore:"
@@ -287,6 +288,57 @@ object TrackDownloads {
     /** Whether the track already has a landed local copy. */
     fun isDownloaded(uri: String): Boolean =
         uri.isNotBlank() && landed.value.any { it.uri == uri }
+
+    /** Resolves a Spotify track URI directly to its landed local audio Uri, if present and readable. */
+    fun playableUriFor(context: Context, trackUri: String): Uri? {
+        if (trackUri.isBlank()) return null
+        load(context)
+        val entry = landed.value.firstOrNull { it.uri == trackUri } ?: return null
+        return playableSource(context, entry)
+    }
+
+    private val downloadedPlaylistsLock = Any()
+    private val downloadedPlaylists = LinkedHashSet<String>()
+    @Volatile
+    private var playlistsLoaded = false
+
+    private fun ensurePlaylistsLoaded(context: Context) {
+        if (playlistsLoaded) return
+        synchronized(downloadedPlaylistsLock) {
+            if (playlistsLoaded) return
+            playlistsLoaded = true
+            val file = File(context.applicationContext.filesDir, PLAYLIST_STORE)
+            if (!file.exists()) return
+            runSuspendCatching {
+                val arr = JSONArray(file.readText())
+                for (i in 0 until arr.length()) {
+                    val u = arr.optString(i)
+                    if (u.isNotBlank()) downloadedPlaylists.add(u)
+                }
+            }
+        }
+    }
+
+    fun markPlaylistDownloaded(context: Context, playlistUri: String) {
+        if (playlistUri.isBlank()) return
+        ensurePlaylistsLoaded(context)
+        synchronized(downloadedPlaylistsLock) {
+            if (!downloadedPlaylists.add(playlistUri)) return
+            val arr = JSONArray()
+            downloadedPlaylists.forEach { arr.put(it) }
+            runSuspendCatching {
+                File(context.applicationContext.filesDir, PLAYLIST_STORE).writeText(arr.toString())
+            }
+        }
+    }
+
+    fun isPlaylistDownloaded(context: Context, playlistUri: String): Boolean {
+        if (playlistUri.isBlank()) return false
+        ensurePlaylistsLoaded(context)
+        return synchronized(downloadedPlaylistsLock) {
+            playlistUri in downloadedPlaylists
+        }
+    }
 
     /**
      * Asks the system to show the progress notification, politely: on

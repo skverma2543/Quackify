@@ -145,11 +145,11 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            manifestPlaceholders["appName"] = "Quackify β"
+            manifestPlaceholders["appName"] = "Spotify"
             signingConfig = releaseSigning
         }
         release {
-            manifestPlaceholders["appName"] = "Quackify"
+            manifestPlaceholders["appName"] = "Spotify"
             signingConfig = releaseSigning
             isMinifyEnabled = true
             isShrinkResources = true
