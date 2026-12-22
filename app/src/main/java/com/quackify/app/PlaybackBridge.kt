@@ -6721,7 +6721,12 @@ class PlaybackBridge(private val context: Context) {
                 decorateInFlight -= wanted.toSet()
             }
             if (!isActive || generation != decorateGeneration) return@launch
-            wanted.forEach { uri -> if (rows[uri] == null || rows[uri]!!.artists.isBlank()) undecoratable += uri }
+            if (rows.isNotEmpty()) {
+                wanted.forEach { uri ->
+                    val row = rows[uri]
+                    if (row != null && row.artists.isBlank()) undecoratable += uri
+                }
+            }
             rows.forEach { (uri, track) ->
                 decorated[uri] = TrackItem(
                     title = track.title,

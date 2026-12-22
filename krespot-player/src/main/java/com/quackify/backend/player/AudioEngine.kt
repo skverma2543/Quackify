@@ -156,6 +156,10 @@ internal class AudioDrmCallback(
 ) : MediaDrmCallback {
 
     override fun executeKeyRequest(uuid: UUID, request: ExoMediaDrm.KeyRequest): MediaDrmCallback.Response {
+        val gateWait = LicenseGate.remainingMs()
+        if (gateWait > 0L) {
+            throw IOException("audio licence 429 gated (${gateWait / 1000}s remaining)")
+        }
         val url = runBlocking { licenseUrl() }
         val response = runBlocking {
             Net.postBlob(

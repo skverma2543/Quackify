@@ -255,14 +255,20 @@ class KrespotPlayer(private val context: Context) {
         LicenseGate.onOpen = {
             val track = licencePending ?: refused
             if (track != null) {
+                val resumeFrom = if (licenceFrom > 0L) licenceFrom else refusedFrom
                 refused = null
                 licencePending = null
+                refusedFrom = 0L
+                licenceFrom = 0L
                 licenceRetrying = true
                 log.i("licence is back, retrying '${track.name.ifBlank { track.uri }}' " +
-                        "from ${refusedFrom}ms"
+                        "from ${resumeFrom}ms"
                 )
-                play(track, spclient, if (licenceFrom > 0L) licenceFrom else refusedFrom)
-                licenceRetrying = false
+                try {
+                    play(track, spclient, resumeFrom)
+                } finally {
+                    licenceRetrying = false
+                }
             }
         }
         LicenseGate.onRateLimited = {
@@ -1205,7 +1211,8 @@ class KrespotPlayer(private val context: Context) {
                             val movedOn = waiting.uri != track.uri
                             val from = player?.currentPositionMs ?: 0L
                             val refusedSource = sourceFor(waiting.uri)
-                            if (refusedSource != null && !LicenseGate.rateLimited) {
+                            val hardFormatRefusal = LicenseGate.lastStatus in 400..499 && LicenseGate.lastStatus != 429
+                            if (refusedSource != null && !LicenseGate.rateLimited && hardFormatRefusal) {
                                 SourceResolver.blockFormat(refusedSource.format)
                                 forgetSource(waiting.uri)
                                 log.w("the licence refused format ${refusedSource.format}, trying the next one")

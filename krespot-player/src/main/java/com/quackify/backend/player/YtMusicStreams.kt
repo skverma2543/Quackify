@@ -570,6 +570,9 @@ object YtMusicStreams {
                     wanted.core == have.core && drift != null && drift <= CREDIT_VOUCH_SECONDS
                 }
                 ?: return@mapNotNull null
+            if (("live" in wanted.versions) != ("live" in have.versions)) {
+                return@mapNotNull null
+            }
             val version = versionScore(wanted.versions, have.versions)
             // A no-vocal take is not the song with the vocal left out of its
             // title: whatever the scores say, it is never what was asked for.
