@@ -65,7 +65,7 @@ fun ProfileFollowSheet(
     if (!isOpen) return
 
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var selectedTab by remember { mutableIntStateOf(0) }
     val people = if (selectedTab == 0) followers else following
 
@@ -156,7 +156,7 @@ fun ProfileFollowSheet(
                             .padding(vertical = 24.dp)
                     )
                     else -> LazyColumn(modifier = Modifier.fillMaxWidth()) {
-                        items(people) { person ->
+                        items(people.distinctBy { it.uri.ifBlank { it.name + "_" + it.hashCode() } }, key = { it.uri.ifBlank { it.name + "_" + it.hashCode() } }) { person ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()

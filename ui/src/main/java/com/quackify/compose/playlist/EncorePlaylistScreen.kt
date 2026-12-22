@@ -313,7 +313,7 @@ fun EncorePlaylistScreen(
     // them has not flown yet, and the queue itself skips the landed ones.
     val downloadRegistry = TrackDownloads.rememberRegistry(sortContext)
     val leadingDownloads = remember(tracks) {
-        tracks.filter { it.uri.startsWith("spotify:track:") }.take(3)
+        tracks.filter { it.uri.startsWith("spotify:track:") }
     }
     val isDownloaded = leadingDownloads.isNotEmpty() &&
             leadingDownloads.all { leading -> downloadRegistry.any { it.uri == leading.uri } }

@@ -350,7 +350,7 @@ object Profile {
     }
 
     private fun colorHexOf(color: Int): String =
-        if (color != 0) "%06X".format(color).let { "#$it" } else ""
+        if (color != 0) "#%06X".format(color and 0xFFFFFF) else ""
 
     private suspend fun headers(context: Context): Map<String, String> = buildMap {
         put("Authorization", "Bearer ${EncoreAuth.token(context)}")

@@ -884,14 +884,17 @@ class MainActivity : ComponentActivity() {
                         LaunchedEffect(profileFollowFetch) {
                             if (profileFollowFetch == 0) return@LaunchedEffect
                             profileFollowLoading = true
-                            coroutineScope {
-                                val id = profileUserId
-                                val followersJob = async { runSuspendCatching { Profile.followers(context, id) }.getOrNull() }
-                                val followingJob = async { runSuspendCatching { Profile.following(context, id) }.getOrNull() }
-                                profileFollowers = followersJob.await().orEmpty()
-                                profileFollowing = followingJob.await().orEmpty()
+                            try {
+                                coroutineScope {
+                                    val id = profileUserId
+                                    val followersJob = async { runSuspendCatching { Profile.followers(context, id) }.getOrNull() }
+                                    val followingJob = async { runSuspendCatching { Profile.following(context, id) }.getOrNull() }
+                                    profileFollowers = followersJob.await().orEmpty()
+                                    profileFollowing = followingJob.await().orEmpty()
+                                }
+                            } finally {
+                                profileFollowLoading = false
                             }
-                            profileFollowLoading = false
                         }
 
                         val offlineNow = rememberIsOffline().value

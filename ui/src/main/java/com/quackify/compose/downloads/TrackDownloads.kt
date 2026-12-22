@@ -914,7 +914,7 @@ object TrackDownloads {
                     return
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (error: Exception) {
+                } catch (error: Throwable) {
                     discardTarget(context, track.uri)
                     restoreLog.w("download wire for '${track.title}' failed on " +
                             "attempt ${attempt + 1}: ${error.message}")
@@ -929,7 +929,7 @@ object TrackDownloads {
         } catch (cancelled: CancellationException) {
             discardTarget(context, track.uri)
             throw cancelled
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
             discardTarget(context, track.uri)
             restoreLog.w("download of '${track.title}' failed: ${error.message}")
             notifySettled(context, track.title, false)
@@ -1227,7 +1227,7 @@ object TrackDownloads {
     }
 
     /** The pending MediaStore rows this flight opened, for teardown on failure. */
-    private val pendingByUri = HashMap<String, Uri>()
+    private val pendingByUri = ConcurrentHashMap<String, Uri>()
 
     /**
      * Publishes a landed MediaStore copy: the pending veil lifts and the
